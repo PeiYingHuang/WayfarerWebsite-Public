@@ -14,6 +14,7 @@ export default function RegisterPage() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const openRegister = false;
 
   const onSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -50,6 +51,7 @@ export default function RegisterPage() {
         <p className="brand">Wayfarer</p>
         <p className="subtitle">You were born to travel.</p>
         <h1 className="section-title">建立帳號</h1>
+        {openRegister ? 
         <form onSubmit={onSubmit} className="list">
           <div>
             <label className="label" htmlFor="displayName">
@@ -102,6 +104,11 @@ export default function RegisterPage() {
             {loading ? "註冊中..." : "建立新帳號"}
           </button>
         </form>
+        : (
+            <p className="warn">
+              目前暫停註冊新帳號，請使用現有帳號登入。
+            </p>
+          )}
 
         <p className="auth-footer">
           已有帳號？

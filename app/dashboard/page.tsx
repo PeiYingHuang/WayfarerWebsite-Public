@@ -19,7 +19,12 @@ function mapSummaryToTravel(t: TravelSummary): Travel {
     endDate: t.endDate ?? "",
     consumptionCurrencyCode: "TWD",
     settlementCurrencyCode: "TWD",
-    adults: Array.from({ length: t.adultCount }, (_, i) => ({ id: `adult-${i}`, name: `大人 ${i + 1}`, isPayer: true })),
+    adults: Array.from({ length: t.adultCount }, (_, i) => ({
+      id: `adult-${i}`,
+      name: `大人 ${i + 1}`,
+      travellerId: "",
+      isPayer: true,
+    })),
     children: Array.from({ length: t.childCount }, (_, i) => ({ id: `child-${i}`, name: `小孩 ${i + 1}`, age: 0, isPayer: false })),
     flights: Array.from({ length: t.flightCount }, () => ({
       flightNumber: "",
@@ -30,6 +35,7 @@ function mapSummaryToTravel(t: TravelSummary): Travel {
       arrivalTime: "",
       direction: "Outbound" as FlightInfo["direction"],
     })),
+    createdBy: "",
     createdAt: t.createdAt,
   };
 }

@@ -34,11 +34,11 @@ function formatDayLabel(date: string, index: number): string {
 type AddFormState = {
   startTime: string; endTime: string;
   durationHours: string; durationMinutes: string;
-  title: string; location: string; notes: string; category: string;
+  title: string; location: string; notes: string; category: number | null;
 };
 
 const EMPTY_FORM: AddFormState = {
-  startTime: "", endTime: "", durationHours: "", durationMinutes: "", title: "", location: "", notes: "", category: "",
+  startTime: "", endTime: "", durationHours: "", durationMinutes: "", title: "", location: "", notes: "", category: null,
 };
 
 function calcEndTime(startTime: string, hours: string, minutes: string): string {
@@ -184,7 +184,7 @@ function ItineraryTab({
   };
 
   const startEdit = (item: ItineraryItem) => {
-    setForm({ startTime: item.startTime ?? "", endTime: item.endTime ?? "", title: item.title, location: item.location ?? "", notes: item.notes ?? "", category: item.category ?? "", durationHours: "", durationMinutes: "" });
+    setForm({ startTime: item.startTime ?? "", endTime: item.endTime ?? "", title: item.title, location: item.location ?? "", notes: item.notes ?? "", category: item.category ?? null, durationHours: "", durationMinutes: "" });
     setEditingId(item.id); setShowForm(true);
   };
 
@@ -292,12 +292,12 @@ function ItineraryTab({
         <label className="label">分類（選填）</label>
         <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem", marginTop: "0.3rem" }}>
           {ITINERARY_CATEGORIES.map((cat) => {
-            const active = form.category === cat.value;
+            const active = form.category === cat.key;
             return (
               <button
                 key={cat.value}
                 type="button"
-                onClick={() => setForm((prev) => ({ ...prev, category: active ? "" : cat.value }))}
+                onClick={() => setForm((prev) => ({ ...prev, category: active ? null : cat.key }))}
                 style={{
                   display: "flex", alignItems: "center", gap: "0.3rem",
                   padding: "0.3rem 0.7rem", borderRadius: "2rem", fontSize: "0.82rem",

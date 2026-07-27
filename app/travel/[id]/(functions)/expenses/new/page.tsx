@@ -749,7 +749,7 @@ export default function NewExpensePageWrapper({ params }: { params: Promise<{ id
         ...travel.adults,
         ...travel.children
           .filter((c) => c.isPayer !== false)
-          .map(({ id: cid, name, isPayer }) => ({ id: cid, name, isPayer })),
+          .map(({ id: cid, name, isPayer }) => ({ id: cid, name, travellerId: "", isPayer })),
       ]}
       consumptionCurrencyCode={travel.consumptionCurrencyCode ?? ""}
       settlementCurrencyCode={travel.settlementCurrencyCode ?? ""}

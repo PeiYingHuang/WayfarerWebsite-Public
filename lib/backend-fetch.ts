@@ -18,6 +18,27 @@ export async function backendFetch(
     return NextResponse.json({ isSuccess: false, message }, { status: 502 });
   }
 
+  const contentType = upstream.headers.get("content-type") || "";
+
+  // 非 JSON 的回應(例如檔案下載:Excel、PDF、圖片等)直接 pass-through,不做 JSON 解析
+  const isJson = contentType.includes("application/json");
+
+  if (!isJson) {
+    const headers = new Headers();
+    // 保留關鍵 header,讓瀏覽器知道這是檔案下載
+    const passthroughHeaders = ["content-type", "content-disposition", "content-length"];
+    for (const key of passthroughHeaders) {
+      const value = upstream.headers.get(key);
+      if (value) headers.set(key, value);
+    }
+
+    return new NextResponse(upstream.body, {
+      status: upstream.status,
+      headers,
+    });
+  }
+
+  // JSON 回應維持原本邏輯
   const text = await upstream.text();
   let data: unknown;
   try {

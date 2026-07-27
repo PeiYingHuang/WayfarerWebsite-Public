@@ -6,7 +6,7 @@ import type {
   MemberExpenseRecord,
   UpdateExpenseRequest,
 } from "@/types/domain";
-import { readEnvelope, withBearer } from "@/lib/api/core";
+import { fetchFileBlob, readEnvelope, withBearer } from "@/lib/api/core";
 
 export async function createExpense(token: string, payload: CreateExpenseRequest, receiptFiles?: File[]) {
   const fd = new FormData();
@@ -112,4 +112,13 @@ export async function getMemberExpense(token: string, travelId: string) {
     headers: withBearer(token),
   });
   return readEnvelope<MemberExpenseRecord[]>(response);
+}
+
+export async function exportMemberExpense(token: string, memberId: string) {
+  const qs = new URLSearchParams({ memberId });
+  return fetchFileBlob(
+    `/api/expense/export?${qs.toString()}`,
+    token,
+    `expense-export-${memberId}.xlsx`,
+  );
 }

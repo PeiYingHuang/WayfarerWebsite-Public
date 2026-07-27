@@ -1,10 +1,6 @@
 import type {
-  ApiEnvelope,
   ItineraryDayDto,
-  TravelResponse,
-  TravelSummary,
-  UpsertItineraryBatchRequest,
-  UpsertTravelRequest,
+  UpsertItineraryBatchRequest
 } from "@/types/domain";
 import { readEnvelope, withBearer } from "@/lib/api/core";
 
@@ -34,8 +30,9 @@ export async function generateAiItinerary(
   travelId: string,
   userPreferences: string,
 ) {
+  const qs = new URLSearchParams({ userPreferences });
   const response = await fetch(
-    `/api/travel/${encodeURIComponent(travelId)}/itinerary/ai-itinerary?userPreferences=${encodeURIComponent(userPreferences)}`,
+    `/api/travel/${encodeURIComponent(travelId)}/itinerary/ai-itinerary?${qs.toString()}`,
     {
       method: "GET",
       headers: withBearer(token),

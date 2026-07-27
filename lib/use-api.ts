@@ -43,6 +43,7 @@ import {
   getCalculateSettlements as getCalculateSettlementsApi,
   getMemberExpense as getMemberExpenseApi,
   updateExpense as updateExpenseApi,
+  exportMemberExpense as exportMemberExpenseApi
 } from "@/lib/api/expense";
 import { parseReceipt as parseReceiptApi } from "@/lib/api/ocr";
 import type {
@@ -211,6 +212,10 @@ export function useApi() {
     const token = await getAccessToken();
     return getMemberExpenseApi(token, travelId);
   }, [getAccessToken]);
+  const exportMemberExpense = useCallback(async (memberId: string) => {
+    const token = await getAccessToken();
+    return exportMemberExpenseApi(token, memberId);
+  }, [getAccessToken]);
 
   return useMemo(
     () => ({
@@ -243,6 +248,7 @@ export function useApi() {
       deleteExpense,
       getCalculateSettlements,
       getMemberExpense,
+      exportMemberExpense,
     }),
     [
       getMyProfile,
@@ -274,6 +280,7 @@ export function useApi() {
       deleteExpense,
       getCalculateSettlements,
       getMemberExpense,
+      exportMemberExpense,
     ],
   );
 }

@@ -26,6 +26,7 @@ export default function MemberExpensePage({ params }: { params: Promise<{ id: st
   );
   const [itemNameFilter, setItemNameFilter] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
+  const [exporting, setExporting] = useState(false);
 
   useEffect(() => {
     if (!ready) return;
@@ -75,6 +76,27 @@ export default function MemberExpensePage({ params }: { params: Promise<{ id: st
     () => filteredSelectedItems.reduce((sum, item) => sum + item.amount, 0),
     [filteredSelectedItems],
   );
+
+  const handleExport = async () => {
+    if (!selectedMemberId) return;
+    setExporting(true);
+    try {
+      const { blob, filename } = await apiHook.exportMemberExpense(selectedMemberId);
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error(err);
+      alert(err instanceof Error ? err.message : "匯出失敗,請稍後再試");
+    } finally {
+      setExporting(false);
+    }
+  };
 
   return (
     <div>
@@ -154,13 +176,27 @@ export default function MemberExpensePage({ params }: { params: Promise<{ id: st
           {selectedMemberId && (
             <div className="panel">
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: "0.75rem" }}>
-                <p style={{ margin: 0, fontWeight: 700, fontSize: "1.05rem" }}>
-                  {memberMap[selectedMemberId] ?? selectedMemberId}
-                </p>
+              <p style={{ margin: 0, fontWeight: 700, fontSize: "1.05rem" }}>
+                {memberMap[selectedMemberId] ?? selectedMemberId}
+                <span style={{ marginLeft: "0.5rem", fontWeight: 400, fontSize: "0.85rem", color: "var(--ink-muted)" }}>
+                  <button
+                    type="button"
+                    onClick={handleExport}
+                    disabled={exporting}
+                    title={`匯出${memberMap[selectedMemberId] ?? selectedMemberId}的全部花費紀錄`}
+                    className="ghost-btn"
+                    style={{ fontSize: "0.85rem", padding: "0.3rem 0.75rem" }}
+                  >
+                    {exporting ? "匯出中…" : "匯出Excel"}
+                  </button>
+                </span>
+              </p>
+              <div style={{ display: "flex", alignItems: "baseline", gap: "0.75rem" }}>
                 <p style={{ margin: 0, fontWeight: 700, fontSize: "1.05rem" }}>
                   {formatCurrency(selectedTotal, settlementCurrencyCode)}
                 </p>
               </div>
+            </div>
 
               {filteredSelectedItems.length === 0 ? (
                 <p className="text-muted" style={{ fontSize: "0.88rem" }}>無花費紀錄。</p>

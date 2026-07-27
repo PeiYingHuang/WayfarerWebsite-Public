@@ -7,9 +7,9 @@ export async function GET(
 ) {
   const { id } = await params;
   const auth = req.headers.get("authorization") || "";
-  const userPreferences = req.nextUrl.searchParams.get("userPreferences") ?? "";
+  const search = req.nextUrl.search || "";
   return backendFetch(
-    `/api/travel/${id}/itinerary/ai-itinerary?userPreferences=${encodeURIComponent(userPreferences)}`,
+    `/api/travel/${id}/itinerary/ai-itinerary${search}`,
     {
       method: "GET",
       headers: { Authorization: auth },

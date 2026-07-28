@@ -7,7 +7,7 @@ on:
 
 env:
   PROJECT_ID: wayfarer-493308
-  REGION: asia-east1
+  REGION: us-west1  # 已修正為美國西部，對齊原有的 Cloud Run 服務
   REPO_NAME: wayfarer-repo
   SERVICE_NAME: wayfarer-website
 
@@ -43,7 +43,6 @@ jobs:
       # 3. 建置並推播 Docker Image
       - name: Build and Push Docker Image
         run: |-
-          # 使用 GitHub 每次 commit 的專屬 SHA 碼作為 Image 標籤
           IMAGE_URL="${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.REPO_NAME }}/${{ env.SERVICE_NAME }}:${{ github.sha }}"
           
           docker build -t $IMAGE_URL .
@@ -54,7 +53,9 @@ jobs:
         run: |-
           IMAGE_URL="${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.REPO_NAME }}/${{ env.SERVICE_NAME }}:${{ github.sha }}"
           
+          # 👇 已加入 --port 8080 強制覆蓋舊設定，避免 deadline exceeded
           gcloud run deploy ${{ env.SERVICE_NAME }} \
             --image $IMAGE_URL \
             --region ${{ env.REGION }} \
+            --port 8080 \
             --allow-unauthenticated

@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useCallback, useEffect, useMemo, useState } from "react";
+import { use, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useApi } from "@/lib/use-api";
@@ -38,7 +38,9 @@ function NewExpensePage({
   const [exchangeRate, setExchangeRate] = useState(1);
   const [rateLoading, setRateLoading] = useState(false);
   const [amountSettlement, setAmountSettlement] = useState(0);
-  const [expenseTime, setExpenseTime] = useState("");
+  const exchangeRateRequestIdRef = useRef(0);
+  const settlementAmountManualRef = useRef(false);
+  const [consumedAt, setConsumedAt] = useState("");
   const [category, setCategory] = useState<ExpenseCategoryValue>("Other");
   const [note, setNote] = useState("");
   const [receiptPreview, setReceiptPreview] = useState("");
@@ -207,11 +209,14 @@ function NewExpensePage({
   }, [ready]);
 
   const loadExchangeRate = useCallback(async (code: string) => {
+    const requestId = ++exchangeRateRequestIdRef.current;
     if (code === settlementCurrencyCode) { setExchangeRate(1); return; }
     setRateLoading(true);
     try {
       const res = await apiHook.fetchExchangeRate(code, settlementCurrencyCode);
-      setExchangeRate(res.data.rate);
+      if (requestId === exchangeRateRequestIdRef.current) {
+        setExchangeRate(res.data.rate);
+      }
     } catch {
       // keep current value
     } finally {
@@ -220,10 +225,13 @@ function NewExpensePage({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [settlementCurrencyCode]);
 
-  useEffect(() => { loadExchangeRate(currency); }, [currency, loadExchangeRate]);
+  useEffect(() => {
+    settlementAmountManualRef.current = false;
+    loadExchangeRate(currency);
+  }, [currency, loadExchangeRate]);
 
   useEffect(() => {
-    if (amount <= 0) return;
+    if (amount <= 0 || settlementAmountManualRef.current) return;
     const settlementAmount = currency === settlementCurrencyCode
       ? amount
       : Math.round(amount * exchangeRate);
@@ -397,7 +405,7 @@ function NewExpensePage({
       currencyCode: currency,
       exchangeRate,
       settlementAmount: amountSettlement,
-      expenseTime: expenseTime || null,
+      consumedAt: consumedAt || null,
       category,
       note,
       receiptUrl: null,
@@ -425,7 +433,7 @@ function NewExpensePage({
     try {
       const envelope = await apiHook.parseReceipt(receiptFiles, currency);
       const data = envelope.data;
-      if (data.consumedAt) setExpenseTime(data.consumedAt);
+      if (data.consumedAt) setConsumedAt(data.consumedAt);
       if (data.totalAmount != null) setAmount(Number(data.totalAmount));
       if (data.merchantName) setExpItemName(data.merchantName);
       if (data.items && data.items.length > 0) {
@@ -608,7 +616,7 @@ function NewExpensePage({
           </div>
           <div>
             <label className="label">消費時間</label>
-            <input className="input" type="datetime-local" value={expenseTime} onChange={(e) => setExpenseTime(e.target.value)} />
+            <input className="input" type="datetime-local" value={consumedAt} onChange={(e) => setConsumedAt(e.target.value)} />
           </div>
         </div>
 
@@ -650,6 +658,8 @@ function NewExpensePage({
               <input className="input" type="number" min={0} step="1" value={amountSettlement}
                 onChange={(e) => {
                   const val = Math.round(Number(e.target.value));
+                  exchangeRateRequestIdRef.current += 1;
+                  settlementAmountManualRef.current = true;
                   setAmountSettlement(val);
                   if (amount > 0) setExchangeRate(Math.round(val / amount * 10000) / 10000);
                 }} />
@@ -685,8 +695,8 @@ function NewExpensePage({
               <div style={{ marginTop: "0.5rem", display: "flex", flexDirection: "column", gap: "0.35rem" }}>
                 {splitAmong.map((name, idx) => {
                   const shareAmount = splitShares[name] ?? 0;
-                  const shareAmountInConsumption = currency !== settlementCurrencyCode && exchangeRate > 0
-                    ? Math.round((shareAmount / exchangeRate) * 100) / 100
+                  const shareAmountInConsumption = shareAmount === amountSettlement ? amount :
+                    currency !== settlementCurrencyCode && exchangeRate > 0 ? Math.round((shareAmount / exchangeRate) * 100) / 100
                     : shareAmount;
                   return (
                     <div key={name || `share-${idx}`} style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>

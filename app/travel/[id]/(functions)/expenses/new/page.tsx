@@ -25,7 +25,7 @@ function NewExpensePage({
   settlementCurrencyCode: string;
 }) {
   const router = useRouter();
-  const { ready } = useApp();
+  const { ready, session } = useApp();
   const apiHook = useApi();
 
   const [currencies, setCurrencies] = useState<ConfigCurrency[]>([]);
@@ -98,7 +98,10 @@ function NewExpensePage({
   }
 
   const payersOnly = useMemo(() => adults.filter((a) => a.isPayer !== false), [adults]);
-  const activePayerName = payerName || payersOnly[0]?.name || "";
+  const defaultPayerName = payersOnly.some((adult) => adult.name === session?.traveller.name)
+    ? session?.traveller.name
+    : payersOnly[0]?.name || "";
+  const activePayerName = payerName || defaultPayerName;
   const allAdultNames = useMemo(() => payersOnly.map((a) => a.name), [payersOnly]);
   const [splitAmong, setSplitAmong] = useState<string[]>(allAdultNames);
   const [splitShares, setSplitShares] = useState<Record<string, number>>({});

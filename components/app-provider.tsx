@@ -57,6 +57,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const sessionRef = useRef(session);
   // eslint-disable-next-line react-hooks/refs
   sessionRef.current = session;
+  const refreshPromiseRef = useRef<Promise<string> | null>(null);
 
   const router = useRouter();
 
@@ -67,27 +68,57 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const msUntilExpiry = new Date(s.expiresAtUtc).getTime() - Date.now();
     if (msUntilExpiry > 30_000) return s.accessToken;
 
-    // Token expired or expiring within 30 s ??refresh
-    try {
-      const result = await refreshTokenApi({ refreshToken: s.refreshToken });
-      const next: SessionState = {
-        accessToken: result.data.accessToken,
-        refreshToken: result.data.refreshToken,
-        expiresAtUtc: result.data.expiresAtUtc,
-        traveller: s.traveller,
-      };
-      setSessionState(next);
-      storage.setSession(next);
-      return next.accessToken;
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      if (message.includes("Invalid refresh token") || message.includes("invalid refresh token")) {
-        setSessionState(null);
-        storage.setSession(null);
-        router.replace("/login");
-        throw new Error("Not logged in.");
+    // Share a single in-flight refresh request across concurrent callers
+    if (refreshPromiseRef.current) {
+      return refreshPromiseRef.current;
+    }
+
+    const initiatingRefreshToken = s.refreshToken;
+
+    const refreshPromise = (async () => {
+      try {
+        const result = await refreshTokenApi({ refreshToken: initiatingRefreshToken });
+
+        // Guard against logout or session replacement while the refresh was in flight
+        if (!sessionRef.current) {
+          throw new Error("Not logged in.");
+        }
+        if (sessionRef.current.refreshToken !== initiatingRefreshToken) {
+          return sessionRef.current.accessToken;
+        }
+
+        const next: SessionState = {
+          accessToken: result.data.accessToken,
+          refreshToken: result.data.refreshToken,
+          expiresAtUtc: result.data.expiresAtUtc,
+          traveller: sessionRef.current.traveller,
+        };
+        sessionRef.current = next;
+        setSessionState(next);
+        storage.setSession(next);
+        return next.accessToken;
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        if (message.toLowerCase().includes("invalid refresh token")) {
+          if (sessionRef.current?.refreshToken === initiatingRefreshToken) {
+            sessionRef.current = null;
+            setSessionState(null);
+            storage.setSession(null);
+            router.replace("/login");
+          }
+          throw new Error("Not logged in.");
+        }
+        throw error;
       }
-      throw error;
+    })();
+
+    refreshPromiseRef.current = refreshPromise;
+    try {
+      return await refreshPromise;
+    } finally {
+      if (refreshPromiseRef.current === refreshPromise) {
+        refreshPromiseRef.current = null;
+      }
     }
   }, [router]);
 
@@ -109,6 +140,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       expenses,
       itineraries,
       setSession: (nextSession) => {
+        refreshPromiseRef.current = null;
+        sessionRef.current = nextSession;
         setSessionState(nextSession);
         storage.setSession(nextSession);
       },
@@ -228,6 +261,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         storage.setItineraries(next);
       },
       logout: () => {
+        refreshPromiseRef.current = null;
+        sessionRef.current = null;
         setSessionState(null);
         storage.setSession(null);
       },

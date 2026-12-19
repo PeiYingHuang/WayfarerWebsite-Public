@@ -40,7 +40,7 @@ function NewExpensePage({
   const [amountSettlement, setAmountSettlement] = useState(0);
   const exchangeRateRequestIdRef = useRef(0);
   const settlementAmountManualRef = useRef(false);
-  const [consumedAt, setConsumedAt] = useState("");
+  const [expenseTime, setExpenseTime] = useState("");
   const [category, setCategory] = useState<ExpenseCategoryValue>("Other");
   const [note, setNote] = useState("");
   const [receiptPreview, setReceiptPreview] = useState("");
@@ -383,7 +383,9 @@ function NewExpensePage({
         .filter((split): split is { memberId: string; splitAmount: number } => Boolean(split));
       return {
         item: item.item,
-        unitPrice: item.unitPrice != null
+        unitPrice: item.discount != null
+          ? Math.round((Number(item.amount ?? 0) / quantity) * 100) / 100
+          : item.unitPrice != null
           ? Math.round(Number(item.unitPrice) * 100) / 100
           : item.quantity && item.amount
             ? Math.round(item.amount / item.quantity * 100) / 100
@@ -408,7 +410,7 @@ function NewExpensePage({
       currencyCode: currency,
       exchangeRate,
       settlementAmount: amountSettlement,
-      consumedAt: consumedAt || null,
+      expenseTime: expenseTime || null,
       category,
       note,
       receiptUrl: null,
@@ -436,23 +438,26 @@ function NewExpensePage({
     try {
       const envelope = await apiHook.parseReceipt(receiptFiles, currency);
       const data = envelope.data;
-      if (data.consumedAt) setConsumedAt(data.consumedAt);
+      if (data.expenseTime) setExpenseTime(data.expenseTime);
       if (data.totalAmount != null) setAmount(Number(data.totalAmount));
       if (data.merchantName) setExpItemName(data.merchantName);
       if (data.items && data.items.length > 0) {
         const nextItems = data.items.map((it) => {
           const quantity = it.quantity != null ? Math.max(1, Math.round(Number(it.quantity) || 1)) : 1;
-          const rawUnitPrice = (it as { unitPrice?: number | null }).unitPrice;
-          const normalizedUnitPrice = rawUnitPrice != null
-            ? Math.round(Number(rawUnitPrice) * 100) / 100
-            : Math.round(((Number(it.amount) || 0) / quantity) * 100) / 100;
-          const normalizedAmount = Math.round(normalizedUnitPrice * quantity * 100) / 100;
+          const normalizedAmount = Math.round((Number(it.amount) || 0) * 100) / 100;
+          const normalizedUnitPrice = Math.round((normalizedAmount / quantity) * 100) / 100;
+          const discount = it.discount != null
+            ? Math.round(Number(it.discount) * 100) / 100
+            : null;
           return {
             item: it.name,
             description: it.description ?? "",
             quantity,
             unitPrice: normalizedUnitPrice,
-            amount: normalizedAmount,
+            discount,
+            amount: Math.round((normalizedAmount < 0
+              ? normalizedAmount
+              : Math.max(0, normalizedAmount - (discount ?? 0))) * 100) / 100,
             shareAmounts: {},
           };
         });
@@ -619,7 +624,7 @@ function NewExpensePage({
           </div>
           <div>
             <label className="label">消費時間</label>
-            <input className="input" type="datetime-local" value={consumedAt} onChange={(e) => setConsumedAt(e.target.value)} />
+            <input className="input" type="datetime-local" value={expenseTime} onChange={(e) => setExpenseTime(e.target.value)} />
           </div>
         </div>
 

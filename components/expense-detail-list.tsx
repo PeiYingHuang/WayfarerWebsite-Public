@@ -9,6 +9,7 @@ export type ExpenseDetailDraftItem = {
   quantity?: number | null;
   unitPrice?: number | null;
   amount?: number;
+  discount?: number | null;
   description?: string | null;
   shareAmounts?: Record<string, number>;
 };
@@ -64,6 +65,7 @@ export function ExpenseDetailList<T extends ExpenseDetailDraftItem>({
 }: Props<T>) {
   const [openSplitIdx, setOpenSplitIdx] = useState<number | null>(null);
   const [editingDescriptionIdx, setEditingDescriptionIdx] = useState<number | null>(null);
+  const [editingDiscountIdx, setEditingDiscountIdx] = useState<number | null>(null);
   const prevLengthRef = useRef(details.length);
 
   useEffect(() => {
@@ -79,6 +81,8 @@ export function ExpenseDetailList<T extends ExpenseDetailDraftItem>({
     else if (openSplitIdx !== null && openSplitIdx > idx) setOpenSplitIdx(openSplitIdx - 1);
     if (editingDescriptionIdx === idx) setEditingDescriptionIdx(null);
     else if (editingDescriptionIdx !== null && editingDescriptionIdx > idx) setEditingDescriptionIdx(editingDescriptionIdx - 1);
+    if (editingDiscountIdx === idx) setEditingDiscountIdx(null);
+    else if (editingDiscountIdx !== null && editingDiscountIdx > idx) setEditingDiscountIdx(editingDiscountIdx - 1);
     onDetailsChange(next);
   }
 
@@ -117,7 +121,11 @@ export function ExpenseDetailList<T extends ExpenseDetailDraftItem>({
   return (
     <div style={{ display: "grid", gap: "0.6rem", marginTop: "0.4rem" }}>
       {details.map((d, idx) => {
-        const detailAmountConsumption = Math.round((Number(d.amount) || 0) * 100) / 100;
+        const hasNegativeUnitPrice = d.unitPrice != null && Number(d.unitPrice) < 0;
+        const subtotalAmount = hasNegativeUnitPrice
+          ? Math.round(Number(d.unitPrice) * (Number(d.quantity) || 1) * 100) / 100
+          : Number(d.amount) || 0;
+        const detailAmountConsumption = Math.round(subtotalAmount * 100) / 100;
         const detailAssignedConsumption =
           Math.round(
             Object.values(d.shareAmounts ?? {}).reduce((sum, v) => sum + (Number(v) || 0), 0) * 100,
@@ -135,6 +143,7 @@ export function ExpenseDetailList<T extends ExpenseDetailDraftItem>({
         const hasDescription = Boolean(d.description?.trim());
         const hasSummary = Boolean(summary);
         const isEditingDescription = editingDescriptionIdx === idx;
+        const isEditingDiscount = editingDiscountIdx === idx;
         const showDescriptionRow = alwaysShowDescription || hasDescription || hasSummary || isEditingDescription;
 
         return (
@@ -164,7 +173,7 @@ export function ExpenseDetailList<T extends ExpenseDetailDraftItem>({
                         value={d.description ?? ""}
                         onChange={(e) => {
                           const next = [...details] as T[];
-                          next[idx] = { ...next[idx], description: e.target.value };
+                          next[idx] = { ...next[idx], description: e.target.value };2
                           onDetailsChange(next);
                         }}
                         onBlur={() => setEditingDescriptionIdx(null)}
@@ -214,7 +223,10 @@ export function ExpenseDetailList<T extends ExpenseDetailDraftItem>({
                     const q = e.target.value ? Number(e.target.value) : 0;
                     const next = [...details] as T[];
                     const unit = Number(next[idx].unitPrice) || 0;
-                    const newAmt = Math.round(unit * Math.max(1, Math.round(q)) * 100) / 100;
+                    const grossAmount = unit * Math.max(1, Math.round(q));
+                    const newAmt = Math.round((grossAmount < 0
+                      ? grossAmount
+                      : Math.max(0, grossAmount - (Number(next[idx].discount) || 0))) * 100) / 100;
                     next[idx] = {
                       ...next[idx],
                       quantity: Math.max(1, Math.round(q)),
@@ -233,7 +245,6 @@ export function ExpenseDetailList<T extends ExpenseDetailDraftItem>({
                 <input
                   className="input"
                   type="number"
-                  min={0}
                   step="0.01"
                   style={{ width: "100%", height: "2.35rem" }}
                   value={d.unitPrice ?? ""}
@@ -241,7 +252,10 @@ export function ExpenseDetailList<T extends ExpenseDetailDraftItem>({
                     const p = e.target.value ? Number(e.target.value) : 0;
                     const next = [...details] as T[];
                     const qty = Number(next[idx].quantity) || 1;
-                    const newAmt = Math.round(p * qty * 100) / 100;
+                    const grossAmount = p * qty;
+                    const newAmt = Math.round((grossAmount < 0
+                      ? grossAmount
+                      : Math.max(0, grossAmount - (Number(next[idx].discount) || 0))) * 100) / 100;
                     next[idx] = {
                       ...next[idx],
                       unitPrice: Math.round(p * 100) / 100,
@@ -257,8 +271,79 @@ export function ExpenseDetailList<T extends ExpenseDetailDraftItem>({
 
               <div className="expense-detail-edit-subtotal">
                 {idx === 0 && <label className="label">小計</label>}
-                <div style={{ height: "2.35rem", display: "flex", alignItems: "center", fontWeight: 600 }}>
-                  {formatCurrency(d.amount ?? 0, consumptionCurrencyCode)}
+                <div style={{ minHeight: "2.35rem", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "flex-start", fontWeight: 600 }}>
+                  <span>{formatCurrency(subtotalAmount, consumptionCurrencyCode)}</span>
+                  {!hasNegativeUnitPrice && (d.discount == null ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const next = [...details] as T[];
+                        next[idx] = { ...next[idx], discount: 0 };
+                        onDetailsChange(next);
+                        setEditingDiscountIdx(idx);
+                      }}
+                      style={{
+                        border: "none",
+                        background: "transparent",
+                        padding: 0,
+                        color: "var(--accent-sky)",
+                        fontSize: "0.72rem",
+                        fontWeight: 400,
+                        cursor: "pointer",
+                      }}
+                    >
+                      ＋新增折扣
+                    </button>
+                  ) : isEditingDiscount ? (
+                      <input
+                        className="input"
+                        type="number"
+                        min={0}
+                        step="0.01"
+                        autoFocus
+                        aria-label="折扣"
+                        style={{ height: "1.8rem", width: "7rem", fontSize: "0.75rem" }}
+                        value={d.discount}
+                        onChange={(e) => {
+                          const discount = Math.round((Number(e.target.value) || 0) * 100) / 100;
+                          const next = [...details] as T[];
+                          const item = next[idx];
+                          const grossAmount = item.unitPrice != null
+                            ? (Number(item.unitPrice) || 0) * (Number(item.quantity) || 1)
+                            : (Number(item.amount) || 0) + (Number(item.discount) || 0);
+                          const newAmount = Math.round(Math.max(0, grossAmount - discount) * 100) / 100;
+                          next[idx] = {
+                            ...item,
+                            discount,
+                            amount: newAmount,
+                            ...(redistributeSharesOnAmountChange
+                              ? { shareAmounts: redistributeSharesForNewAmount(item, newAmount) }
+                              : {}),
+                          };
+                          onDetailsChange(next);
+                        }}
+                        onBlur={() => setEditingDiscountIdx(null)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === "Escape") setEditingDiscountIdx(null);
+                        }}
+                      />
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setEditingDiscountIdx(idx)}
+                        style={{
+                          border: "none",
+                          background: "transparent",
+                          padding: 0,
+                          color: "#8b1e2d",
+                          fontSize: "0.72rem",
+                          fontWeight: 400,
+                          cursor: "pointer",
+                        }}
+                      >
+                        折扣 {formatCurrency(d.discount, consumptionCurrencyCode)}
+                      </button>
+                    ))}
                 </div>
               </div>
 

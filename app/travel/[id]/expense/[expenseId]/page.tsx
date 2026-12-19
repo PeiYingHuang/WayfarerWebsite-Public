@@ -150,13 +150,29 @@ export default function ExpenseDetailPage({ params }: { params: Promise<{ id: st
     setSaveError(null);
   }
 
+  function getEditConsumptionAmount() {
+    if (editDetails.length === 0) return editConsumption;
+    return editDetails.reduce((sum, detail) => sum + (Number(detail.amount) || 0), 0);
+  }
 
+  function handleEditDetailsChange(details: EditableExpenseDetail[]) {
+    const previousConsumptionAmount = getEditConsumptionAmount();
+    const nextConsumptionAmount = details.reduce((sum, detail) => sum + (Number(detail.amount) || 0), 0);
+    setEditDetails(details);
+
+    if (details.length === 0 || Math.round(previousConsumptionAmount * 100) === Math.round(nextConsumptionAmount * 100)) return;
+    const settlementAmount = consumptionCurrencyCode === settlementCurrencyCode
+      ? Math.round(nextConsumptionAmount)
+      : Math.round(nextConsumptionAmount * editExchangeRate);
+    setEditSettlement(settlementAmount);
+  }
 
   function recalcExchangeRate(newSettlement: number) {
     if (!expense) return;
     setEditSettlement(newSettlement);
-    if (expense.consumptionAmount > 0 && expense.currencyCode !== (travel?.settlementCurrencyCode ?? "TWD")) {
-      setEditExchangeRate(Math.round(newSettlement / expense.consumptionAmount * 10000) / 10000);
+    const consumptionAmount = getEditConsumptionAmount();
+    if (consumptionAmount > 0 && consumptionCurrencyCode !== settlementCurrencyCode) {
+      setEditExchangeRate(Math.round(newSettlement / consumptionAmount * 10000) / 10000);
     }
     // evenly redistribute settlement amount among current split members
     const names = editSplits.map((s) => s.memberId);
@@ -187,7 +203,7 @@ export default function ExpenseDetailPage({ params }: { params: Promise<{ id: st
 
     const nextByMemberId: Record<string, number> = {};
     let remainingSettlement = 0;
-
+    
     details.forEach((detail, idx) => {
       const shares = detail.shareAmounts ?? {};
       const itemShareTotal = Object.values(shares).reduce((sum, value) => sum + (Number(value) || 0), 0);
@@ -258,17 +274,6 @@ export default function ExpenseDetailPage({ params }: { params: Promise<{ id: st
       { id: `new-${Date.now()}`, item: "", quantity: 1, unitPrice: 0, amount: 0, shareAmounts: {} },
     ]);
   }
-
-  useEffect(() => {
-    if (!editing) return;
-    // Keep the original settlement amount when there are no detail rows.
-    if (editDetails.length === 0) return;
-    const totalConsumption = editDetails.reduce((s, d) => s + (Number(d.amount) || 0), 0);
-    const settlement = consumptionCurrencyCode === settlementCurrencyCode
-      ? Math.round(totalConsumption)
-      : Math.round(totalConsumption * editExchangeRate);
-    setEditSettlement(settlement);
-  }, [editDetails, editExchangeRate, editing, consumptionCurrencyCode, settlementCurrencyCode]);
 
   function toggleSplitMember(memberId: string) {
     const exists = editSplits.some((s) => s.memberId === memberId);
@@ -537,8 +542,9 @@ export default function ExpenseDetailPage({ params }: { params: Promise<{ id: st
                         onChange={(e) => {
                           const rate = Number(e.target.value) || 0;
                           setEditExchangeRate(rate);
-                          if (expense.consumptionAmount > 0) {
-                            const newSettlement = Math.round(expense.consumptionAmount * rate);
+                          const consumptionAmount = getEditConsumptionAmount();
+                          if (consumptionAmount > 0) {
+                            const newSettlement = Math.round(consumptionAmount * rate);
                             setEditSettlement(newSettlement);
                             const rounded = newSettlement;
                             if (editSplits.length > 0) {
@@ -594,7 +600,7 @@ export default function ExpenseDetailPage({ params }: { params: Promise<{ id: st
                   consumptionCurrencyCode={consumptionCurrencyCode}
                   settlementCurrencyCode={settlementCurrencyCode}
                   convertToSettlementAmount={convertToSettlementAmount}
-                  onDetailsChange={setEditDetails}
+                  onDetailsChange={handleEditDetailsChange}
                   onAfterSplitChange={recalcEditSplitsFromDetails}
                   descriptionPlaceholder="輸入細項說明"
                   autoOpenLastSplitOnAdd
@@ -668,7 +674,9 @@ export default function ExpenseDetailPage({ params }: { params: Promise<{ id: st
                   const split = editSplits.find((s) => s.memberId === m.id);
                   const checked = !!split;
                   const splitConsumptionAmount = split
-                    ? (consumptionCurrencyCode === settlementCurrencyCode || editExchangeRate <= 0
+                    ? (editSplits.length === 1
+                      ? getEditConsumptionAmount()
+                      : consumptionCurrencyCode === settlementCurrencyCode || editExchangeRate <= 0
                       ? split.splitAmount
                       : Math.round((split.splitAmount / editExchangeRate) * 100) / 100)
                     : 0;
@@ -726,7 +734,8 @@ export default function ExpenseDetailPage({ params }: { params: Promise<{ id: st
                       <span style={{ fontWeight: 600 }}>
                         {formatCurrency(split.splitAmount, settlementCurrencyCode)}
                         {consumptionCurrencyCode !== settlementCurrencyCode && expense.exchangeRate > 0 && (
-                          <> / {formatCurrency(Math.round((split.splitAmount / expense.exchangeRate) * 100) / 100, consumptionCurrencyCode)}</>
+                          <> / {formatCurrency(Math.round((
+                            expense.splits.length === 1 ? expense.consumptionAmount : split.splitAmount / expense.exchangeRate) * 100) / 100, consumptionCurrencyCode)}</>
                         )}
                       </span>
                     </li>

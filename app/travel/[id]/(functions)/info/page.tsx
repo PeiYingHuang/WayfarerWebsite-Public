@@ -3,6 +3,7 @@
 import { use, useState } from "react";
 import { useApp } from "@/components/app-provider";
 import { TravelForm } from "@/components/travel-form";
+import { formatDateTime } from "@/lib/format";
 import type { FlightInfo } from "@/types/domain";
 
 const DIRECTION_LABEL: Record<FlightInfo["direction"], string> = {
@@ -123,7 +124,7 @@ export default function TravelInfoPage({ params }: { params: Promise<{ id: strin
                 </div>
                 {(f.departureTime || f.arrivalTime) && (
                   <p className="text-muted" style={{ margin: "0.2rem 0 0", fontSize: "0.82rem" }}>
-                    {f.departureTime} → {f.arrivalTime}
+                    {formatDateTime(f.departureTime)} → {formatDateTime(f.arrivalTime)}
                   </p>
                 )}
               </li>

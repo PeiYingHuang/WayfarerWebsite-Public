@@ -284,12 +284,13 @@ export type OcrReceiptItemDto = {
   name: string;
   quantity?: number | null;
   amount?: number | null;
+  discount?: number | null;
   description?: string | null;
 };
 
 export type OcrReceiptDto = {
   merchantName?: string | null;
-  consumedAt?: string | null;  // yyyy-MM-ddTHH:mm
+  expenseTime?: string | null;
   totalAmount?: number | null;
   items: OcrReceiptItemDto[];
 };

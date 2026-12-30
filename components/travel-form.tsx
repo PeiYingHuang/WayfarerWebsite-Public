@@ -42,6 +42,12 @@ function toDateTimeString(value?: string): string {
   return value.slice(0, 16);
 }
 
+function isValidDateInput(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00`);
+  return !Number.isNaN(date.getTime()) && toDateInputValue(date) === value;
+}
+
 // ── component ─────────────────────────────────────────────────────────────────
 
 type Props = {
@@ -269,6 +275,8 @@ export function TravelForm({ mode, travelId, initialTravel, onSave, compact }: P
 
   const canSubmit = useMemo(() => {
     if (!title || !destination || !startDate || !endDate) return false;
+    if (!isValidDateInput(startDate) || !isValidDateInput(endDate)) return false;
+    if (endDate < startDate) return false;
     if (adults.some((a) => !a.name.trim())) return false;
     if (children.some((c) => !c.name.trim() || c.age < 0 || c.age > 18)) return false;
     return true;
@@ -461,6 +469,14 @@ export function TravelForm({ mode, travelId, initialTravel, onSave, compact }: P
 
   const onSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!isValidDateInput(startDate) || !isValidDateInput(endDate)) {
+      setError("請輸入有效日期，格式為 YYYY-MM-DD。");
+      return;
+    }
+    if (endDate < startDate) {
+      setError("結束日不能早於起始日。");
+      return;
+    }
     if (!canSubmit) { setError("請完整填寫必要欄位。"); return; }
     setError("");
     setBusySubmit(true);
@@ -599,11 +615,23 @@ export function TravelForm({ mode, travelId, initialTravel, onSave, compact }: P
             <div className="row mt">
               <div>
                 <label className="label">起始日</label>
-                <input className="input" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} required />
+                <input
+                  className="input"
+                  type="date"
+                  value={startDate}
+                  onChange={(e) => setStartDate(e.target.value)}
+                  required
+                />
               </div>
               <div>
                 <label className="label">結束日</label>
-                <input className="input" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} required />
+                <input
+                  className="input"
+                  type="date"
+                  value={endDate}
+                  onChange={(e) => setEndDate(e.target.value)}
+                  required
+                />
               </div>
             </div>
 

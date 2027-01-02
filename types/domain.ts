@@ -13,6 +13,12 @@ export type AuthResponse = {
   refreshTokenExpiresAtUtc: string;
 };
 
+export type AuthSessionResponse = {
+  travellerId: string;
+  name: string;
+  expiresAtUtc: string;
+};
+
 export type UpdateProfileRequest = {
   displayName: string;
 };
@@ -29,8 +35,6 @@ export type Traveller = {
 };
 
 export type SessionState = {
-  accessToken: string;
-  refreshToken: string;
   expiresAtUtc: string;
   traveller: Traveller;
 };

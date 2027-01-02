@@ -2,31 +2,28 @@ import type {
   ItineraryDayDto,
   UpsertItineraryBatchRequest
 } from "@/types/domain";
-import { readEnvelope, withBearer } from "@/lib/api/core";
+import { readEnvelope } from "@/lib/api/core";
 
-export async function getItinerary(token: string, travelId: string) {
+export async function getItinerary(travelId: string) {
   const response = await fetch(`/api/travel/${encodeURIComponent(travelId)}/itinerary`, {
     method: "GET",
-    headers: withBearer(token),
   });
   return readEnvelope<ItineraryDayDto[]>(response);
 }
 
 export async function upsertItinerary(
-  token: string,
   travelId: string,
   payload: UpsertItineraryBatchRequest,
 ) {
   const response = await fetch(`/api/travel/${encodeURIComponent(travelId)}/itinerary`, {
     method: "PUT",
-    headers: { ...withBearer(token), "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   });
   return readEnvelope<ItineraryDayDto[]>(response);
 }
 
 export async function generateAiItinerary(
-  token: string,
   travelId: string,
   userPreferences: string,
 ) {
@@ -35,7 +32,6 @@ export async function generateAiItinerary(
     `/api/travel/${encodeURIComponent(travelId)}/itinerary/ai-itinerary?${qs.toString()}`,
     {
       method: "GET",
-      headers: withBearer(token),
     },
   );
   return readEnvelope<ItineraryDayDto[]>(response);

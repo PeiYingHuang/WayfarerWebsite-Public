@@ -1,11 +1,13 @@
 import { NextRequest } from "next/server";
 import { backendFetch } from "@/lib/backend-fetch";
+import { completeAuthResponse } from "@/lib/auth-cookies";
 
 export async function POST(req: NextRequest) {
   const body = await req.json();
-  return backendFetch("/api/Auth/login", {
+  const response = await backendFetch("/api/Auth/login", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
+  return completeAuthResponse(response);
 }

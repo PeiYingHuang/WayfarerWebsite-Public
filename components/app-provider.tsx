@@ -11,7 +11,7 @@ import {
   type ReactNode,
 } from "react";
 import { useRouter } from "next/navigation";
-import { refreshToken as refreshTokenApi } from "@/lib/api/auth";
+import { logout as logoutApi, refreshToken as refreshTokenApi } from "@/lib/api/auth";
 import { storage } from "@/lib/storage";
 import type { ChecklistItem, Expense, ItineraryItem, SessionState, Travel } from "@/types/domain";
 
@@ -37,9 +37,9 @@ type AppContextValue = {
   swapItineraryItemOrder: (idA: string, idB: string) => void;
   deleteItineraryItem: (id: string) => void;
   setItinerariesForTravel: (travelId: string, items: ItineraryItem[]) => void;
-  logout: () => void;
-  /** Returns a valid access token, refreshing automatically if expired. Throws if not logged in or refresh fails. */
-  getAccessToken: () => Promise<string>;
+  logout: () => Promise<void>;
+  /** Refreshes the server-side cookie session when needed. */
+  ensureSession: () => Promise<SessionState>;
 };
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -52,55 +52,53 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [itineraries, setItineraries] = useState<ItineraryItem[]>([]);
 
-  // Keep a ref so getAccessToken always sees the latest session without being a useMemo dependency.
+  // Keep a ref so ensureSession always sees the latest session without being a useMemo dependency.
   // Updated synchronously during render (not in an effect) so children's effects always see the current value.
   const sessionRef = useRef(session);
   // eslint-disable-next-line react-hooks/refs
   sessionRef.current = session;
-  const refreshPromiseRef = useRef<Promise<string> | null>(null);
+  const refreshPromiseRef = useRef<Promise<SessionState> | null>(null);
 
   const router = useRouter();
 
-  const getAccessToken = useCallback(async (): Promise<string> => {
+  const ensureSession = useCallback(async (): Promise<SessionState> => {
     const s = sessionRef.current;
     if (!s) throw new Error("Not logged in.");
 
     const msUntilExpiry = new Date(s.expiresAtUtc).getTime() - Date.now();
-    if (msUntilExpiry > 30_000) return s.accessToken;
+    if (msUntilExpiry > 30_000) return s;
 
     // Share a single in-flight refresh request across concurrent callers
     if (refreshPromiseRef.current) {
       return refreshPromiseRef.current;
     }
 
-    const initiatingRefreshToken = s.refreshToken;
-
     const refreshPromise = (async () => {
       try {
-        const result = await refreshTokenApi({ refreshToken: initiatingRefreshToken });
-
-        // Guard against logout or session replacement while the refresh was in flight
-        if (!sessionRef.current) {
+        const result = await refreshTokenApi();
+        const currentSession = sessionRef.current;
+        if (!currentSession || currentSession.traveller.id !== s.traveller.id) {
           throw new Error("Not logged in.");
-        }
-        if (sessionRef.current.refreshToken !== initiatingRefreshToken) {
-          return sessionRef.current.accessToken;
         }
 
         const next: SessionState = {
-          accessToken: result.data.accessToken,
-          refreshToken: result.data.refreshToken,
           expiresAtUtc: result.data.expiresAtUtc,
-          traveller: sessionRef.current.traveller,
+          traveller: {
+            id: result.data.travellerId,
+            name: result.data.name,
+          },
         };
         sessionRef.current = next;
         setSessionState(next);
         storage.setSession(next);
-        return next.accessToken;
+        return next;
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
-        if (message.toLowerCase().includes("invalid refresh token")) {
-          if (sessionRef.current?.refreshToken === initiatingRefreshToken) {
+        if (
+          message.toLowerCase().includes("invalid refresh token") ||
+          message.toLowerCase().includes("not logged in")
+        ) {
+          if (sessionRef.current?.traveller.id === s.traveller.id) {
             sessionRef.current = null;
             setSessionState(null);
             storage.setSession(null);
@@ -260,15 +258,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setItineraries(next);
         storage.setItineraries(next);
       },
-      logout: () => {
+      logout: async () => {
+        const pendingRefresh = refreshPromiseRef.current;
+        if (pendingRefresh) {
+          await pendingRefresh.catch(() => undefined);
+        }
+        await logoutApi();
         refreshPromiseRef.current = null;
         sessionRef.current = null;
         setSessionState(null);
         storage.setSession(null);
       },
-      getAccessToken,
+      ensureSession,
     }),
-    [session, travels, checklist, expenses, itineraries, ready, getAccessToken],
+    [session, travels, checklist, expenses, itineraries, ready, ensureSession],
   );
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

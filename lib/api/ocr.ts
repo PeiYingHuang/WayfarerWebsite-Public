@@ -1,8 +1,7 @@
 import type { OcrReceiptDto } from "@/types/domain";
-import { readEnvelope, withBearer } from "@/lib/api/core";
+import { readEnvelope } from "@/lib/api/core";
 
 export async function parseReceipt(
-  token: string,
   images: File | File[],
   currency?: string,
 ) {
@@ -12,7 +11,6 @@ export async function parseReceipt(
   if (currency) fd.append("currency", currency);
   const response = await fetch("/api/ocr/receipt", {
     method: "POST",
-    headers: withBearer(token),
     body: fd,
   });
   return readEnvelope<OcrReceiptDto>(response);

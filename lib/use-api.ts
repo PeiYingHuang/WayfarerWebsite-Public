@@ -55,167 +55,167 @@ import type {
 } from "@/types/domain";
 
 export function useApi() {
-  const { getAccessToken } = useApp();
+  const { ensureSession } = useApp();
 
   const getMyProfile = useCallback(async () => {
-    const token = await getAccessToken();
-    return getMyProfileApi(token);
-  }, [getAccessToken]);
+    await ensureSession();
+    return getMyProfileApi();
+  }, [ensureSession]);
 
   const updateMyProfile = useCallback(async (payload: { displayName: string }) => {
-    const token = await getAccessToken();
-    return updateMyProfileApi(token, payload);
-  }, [getAccessToken]);
+    await ensureSession();
+    return updateMyProfileApi(payload);
+  }, [ensureSession]);
 
   const changeMyPassword = useCallback(async (payload: { currentPassword: string; newPassword: string }) => {
-    const token = await getAccessToken();
-    return changeMyPasswordApi(token, payload);
-  }, [getAccessToken]);
+    await ensureSession();
+    return changeMyPasswordApi(payload);
+  }, [ensureSession]);
 
   const getMyFriends = useCallback(async () => {
-    const token = await getAccessToken();
-    return getMyFriendsApi(token);
-  }, [getAccessToken]);
+    await ensureSession();
+    return getMyFriendsApi();
+  }, [ensureSession]);
 
   const fetchGoogleCalendarEvents = useCallback(async (payload: {
     googleAccessToken: string;
     timeMin: string;
     timeMax: string;
   }) => {
-    const token = await getAccessToken();
-    return fetchGoogleCalendarEventsApi({ token, ...payload });
-  }, [getAccessToken]);
+    await ensureSession();
+    return fetchGoogleCalendarEventsApi(payload);
+  }, [ensureSession]);
 
   const pushGoogleCalendarEvent = useCallback(async (body: SyncToGoogleCalendarRequest) => {
-    const token = await getAccessToken();
-    return pushGoogleCalendarEventApi({ token, body });
-  }, [getAccessToken]);
+    await ensureSession();
+    return pushGoogleCalendarEventApi({ body });
+  }, [ensureSession]);
 
   const updateGoogleCalendarEvent = useCallback(async (payload: {
     googleAccessToken: string;
     googleEventId: string;
     body: SyncToGoogleCalendarRequest;
   }) => {
-    const token = await getAccessToken();
-    return updateGoogleCalendarEventApi({ token, ...payload });
-  }, [getAccessToken]);
+    await ensureSession();
+    return updateGoogleCalendarEventApi(payload);
+  }, [ensureSession]);
 
   const deleteGoogleCalendarEvent = useCallback(async (payload: {
     googleAccessToken: string;
     googleEventId: string;
   }) => {
-    const token = await getAccessToken();
-    return deleteGoogleCalendarEventApi({ token, ...payload });
-  }, [getAccessToken]);
+    await ensureSession();
+    return deleteGoogleCalendarEventApi(payload);
+  }, [ensureSession]);
 
   const fetchIataInfo = useCallback(async (iataCode: string) => {
-    const token = await getAccessToken();
-    return fetchIataInfoApi(token, iataCode);
-  }, [getAccessToken]);
+    await ensureSession();
+    return fetchIataInfoApi(iataCode);
+  }, [ensureSession]);
 
   const fetchCurrencies = useCallback(async () => {
-    const token = await getAccessToken();
-    return fetchCurrenciesApi(token);
-  }, [getAccessToken]);
+    await ensureSession();
+    return fetchCurrenciesApi();
+  }, [ensureSession]);
 
   const fetchExchangeRate = useCallback(async (consumptionCurrencyCode: string, settlementCurrencyCode: string) => {
-    const token = await getAccessToken();
-    return fetchExchangeRateApi(token, consumptionCurrencyCode, settlementCurrencyCode);
-  }, [getAccessToken]);
+    await ensureSession();
+    return fetchExchangeRateApi(consumptionCurrencyCode, settlementCurrencyCode);
+  }, [ensureSession]);
 
   const getTravels = useCallback(async () => {
-    const token = await getAccessToken();
-    return getTravelsApi(token);
-  }, [getAccessToken]);
+    await ensureSession();
+    return getTravelsApi();
+  }, [ensureSession]);
 
   const getTravelsSummary = useCallback(async () => {
-    const token = await getAccessToken();
-    return getTravelsSummaryApi(token);
-  }, [getAccessToken]);
+    await ensureSession();
+    return getTravelsSummaryApi();
+  }, [ensureSession]);
 
   const getTravel = useCallback(async (travelId: string, options?: { force?: boolean }) => {
-    const token = await getAccessToken();
-    return getTravelApi(token, travelId, options);
-  }, [getAccessToken]);
+    const currentSession = await ensureSession();
+    return getTravelApi(currentSession.traveller.id, travelId, options);
+  }, [ensureSession]);
 
   const createTravel = useCallback(async (payload: UpsertTravelRequest) => {
-    const token = await getAccessToken();
-    return createTravelApi(token, payload);
-  }, [getAccessToken]);
+    await ensureSession();
+    return createTravelApi(payload);
+  }, [ensureSession]);
 
   const updateTravel = useCallback(async (id: string, payload: UpsertTravelRequest) => {
-    const token = await getAccessToken();
-    return updateTravelApi(token, id, payload);
-  }, [getAccessToken]);
+    const currentSession = await ensureSession();
+    return updateTravelApi(currentSession.traveller.id, id, payload);
+  }, [ensureSession]);
 
   const deleteTravel = useCallback(async (id: string) => {
-    const token = await getAccessToken();
-    return deleteTravelApi(token, id);
-  }, [getAccessToken]);
+    await ensureSession();
+    return deleteTravelApi(id);
+  }, [ensureSession]);
 
   const getTravellerByEmail = useCallback(async (email: string) => {
-    const token = await getAccessToken();
-    return getTravellerByEmailApi(token, email);
-  }, [getAccessToken]);
+    await ensureSession();
+    return getTravellerByEmailApi(email);
+  }, [ensureSession]);
 
   const getItinerary = useCallback(async (travelId: string) => {
-    const token = await getAccessToken();
-    return getItineraryApi(token, travelId);
-  }, [getAccessToken]);
+    await ensureSession();
+    return getItineraryApi(travelId);
+  }, [ensureSession]);
 
   const upsertItinerary = useCallback(async (travelId: string, payload: UpsertItineraryBatchRequest) => {
-    const token = await getAccessToken();
-    return upsertItineraryApi(token, travelId, payload);
-  }, [getAccessToken]);
+    await ensureSession();
+    return upsertItineraryApi(travelId, payload);
+  }, [ensureSession]);
 
   const generateAiItinerary = useCallback(async (travelId: string, userPreferences: string) => {
-    const token = await getAccessToken();
-    return generateAiItineraryApi(token, travelId, userPreferences);
-  }, [getAccessToken]);
+    await ensureSession();
+    return generateAiItineraryApi(travelId, userPreferences);
+  }, [ensureSession]);
 
   const createExpense = useCallback(async (payload: CreateExpenseRequest, receiptFiles?: File[]) => {
-    const token = await getAccessToken();
-    return createExpenseApi(token, payload, receiptFiles);
-  }, [getAccessToken]);
+    await ensureSession();
+    return createExpenseApi(payload, receiptFiles);
+  }, [ensureSession]);
 
   const parseReceipt = useCallback(async (images: File | File[], currency?: string) => {
-    const token = await getAccessToken();
-    return parseReceiptApi(token, images, currency);
-  }, [getAccessToken]);
+    await ensureSession();
+    return parseReceiptApi(images, currency);
+  }, [ensureSession]);
 
   const getByTravelId = useCallback(async (travelId: string) => {
-    const token = await getAccessToken();
-    return getByTravelIdApi(token, travelId);
-  }, [getAccessToken]);
+    await ensureSession();
+    return getByTravelIdApi(travelId);
+  }, [ensureSession]);
 
   const getExpenseById = useCallback(async (id: string) => {
-    const token = await getAccessToken();
-    return getExpenseByIdApi(token, id);
-  }, [getAccessToken]);
+    await ensureSession();
+    return getExpenseByIdApi(id);
+  }, [ensureSession]);
 
   const updateExpense = useCallback(async (id: string, payload: UpdateExpenseRequest) => {
-    const token = await getAccessToken();
-    return updateExpenseApi(token, id, payload);
-  }, [getAccessToken]);
+    await ensureSession();
+    return updateExpenseApi(id, payload);
+  }, [ensureSession]);
 
   const deleteExpense = useCallback(async (id: string) => {
-    const token = await getAccessToken();
-    return deleteExpenseApi(token, id);
-  }, [getAccessToken]);
+    await ensureSession();
+    return deleteExpenseApi(id);
+  }, [ensureSession]);
 
   const getCalculateSettlements = useCallback(async (travelId: string) => {
-    const token = await getAccessToken();
-    return getCalculateSettlementsApi(token, travelId);
-  }, [getAccessToken]);
+    await ensureSession();
+    return getCalculateSettlementsApi(travelId);
+  }, [ensureSession]);
 
   const getMemberExpense = useCallback(async (travelId: string) => {
-    const token = await getAccessToken();
-    return getMemberExpenseApi(token, travelId);
-  }, [getAccessToken]);
+    await ensureSession();
+    return getMemberExpenseApi(travelId);
+  }, [ensureSession]);
   const exportMemberExpense = useCallback(async (memberId: string) => {
-    const token = await getAccessToken();
-    return exportMemberExpenseApi(token, memberId);
-  }, [getAccessToken]);
+    await ensureSession();
+    return exportMemberExpenseApi(memberId);
+  }, [ensureSession]);
 
   return useMemo(
     () => ({

@@ -1,47 +1,39 @@
 import type {
   Traveller
 } from "@/types/domain";
-import { readEnvelope, withBearer } from "@/lib/api/core";
+import { readEnvelope } from "@/lib/api/core";
 
-export async function getMyProfile(token: string) {
+export async function getMyProfile() {
   const response = await fetch("/api/me/profile", {
     method: "GET",
-    headers: withBearer(token),
   });
 
   return readEnvelope<Traveller>(response);
 }
 
-export async function updateMyProfile(token: string, payload: { displayName: string }) {
+export async function updateMyProfile(payload: { displayName: string }) {
   const response = await fetch("/api/me/profile", {
     method: "PUT",
-    headers: {
-      ...withBearer(token),
-      "Content-Type": "application/json",
-    },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   });
 
   return readEnvelope<boolean>(response);
 }
 
-export async function changeMyPassword(token: string, payload: { currentPassword: string; newPassword: string }) {
+export async function changeMyPassword(payload: { currentPassword: string; newPassword: string }) {
   const response = await fetch("/api/me/password", {
     method: "PUT",
-    headers: {
-      ...withBearer(token),
-      "Content-Type": "application/json",
-    },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   });
 
   return readEnvelope<boolean>(response);
 }
 
-export async function getMyFriends(token: string) {
+export async function getMyFriends() {
   const response = await fetch("/api/me/friends", {
     method: "GET",
-    headers: withBearer(token),
   });
 
   return readEnvelope<Traveller[]>(response);

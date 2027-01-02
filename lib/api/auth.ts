@@ -1,4 +1,4 @@
-import type { AuthResponse } from "@/types/domain";
+import type { AuthSessionResponse } from "@/types/domain";
 import { readEnvelope } from "@/lib/api/core";
 
 export async function registerWithEmail(payload: {
@@ -12,7 +12,7 @@ export async function registerWithEmail(payload: {
     body: JSON.stringify(payload),
   });
 
-  return readEnvelope<AuthResponse>(response);
+  return readEnvelope<AuthSessionResponse>(response);
 }
 
 export async function loginWithEmail(payload: { email: string; password: string }) {
@@ -22,15 +22,19 @@ export async function loginWithEmail(payload: { email: string; password: string 
     body: JSON.stringify(payload),
   });
 
-  return readEnvelope<AuthResponse>(response);
+  return readEnvelope<AuthSessionResponse>(response);
 }
 
-export async function refreshToken(payload: { refreshToken: string }) {
+export async function refreshToken() {
   const response = await fetch("/api/auth/refresh", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
   });
 
-  return readEnvelope<AuthResponse>(response);
+  return readEnvelope<AuthSessionResponse>(response);
+}
+
+export async function logout() {
+  const response = await fetch("/api/auth/logout", { method: "POST" });
+  return readEnvelope<null>(response);
 }

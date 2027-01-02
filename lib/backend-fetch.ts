@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getAccessTokenCookie } from "@/lib/auth-cookies";
 
 const BASE_URL = process.env.BACKEND_API_BASE_URL || "http://localhost:5052";
 
@@ -9,8 +10,16 @@ export async function backendFetch(
   let upstream: Response;
 
   try {
+    const headers = new Headers(init?.headers);
+    headers.delete("authorization");
+    if (!path.toLowerCase().startsWith("/api/auth/")) {
+      const accessToken = await getAccessTokenCookie();
+      if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
+    }
+
     upstream = await fetch(`${BASE_URL}${path}`, {
       ...init,
+      headers,
       cache: "no-store",
     });
   } catch (err) {

@@ -6,9 +6,9 @@ import type {
   MemberExpenseRecord,
   UpdateExpenseRequest,
 } from "@/types/domain";
-import { fetchFileBlob, readEnvelope, withBearer } from "@/lib/api/core";
+import { fetchFileBlob, readEnvelope } from "@/lib/api/core";
 
-export async function createExpense(token: string, payload: CreateExpenseRequest, receiptFiles?: File[]) {
+export async function createExpense(payload: CreateExpenseRequest, receiptFiles?: File[]) {
   const fd = new FormData();
 
   fd.append("TravelId", payload.travelId);
@@ -53,72 +53,62 @@ export async function createExpense(token: string, payload: CreateExpenseRequest
 
   const response = await fetch("/api/expense", {
     method: "POST",
-    headers: withBearer(token),
     body: fd,
   });
   return readEnvelope<{ id: string }>(response);
 }
 
-export async function getByTravelId(token: string, travelId: string) {
+export async function getByTravelId(travelId: string) {
   const qs = new URLSearchParams({ travelId });
   const response = await fetch(`/api/expense?${qs.toString()}`, {
     method: "GET",
-    headers: withBearer(token),
   });
   return readEnvelope<ExpenseSummary[]>(response);
 }
 
-export async function getExpenseById(token: string, id: string) {
+export async function getExpenseById(id: string) {
   const response = await fetch(`/api/expense/${encodeURIComponent(id)}`, {
     method: "GET",
-    headers: withBearer(token),
   });
   return readEnvelope<Expense>(response);
 }
 
-export async function updateExpense(token: string, id: string, payload: UpdateExpenseRequest) {
+export async function updateExpense(id: string, payload: UpdateExpenseRequest) {
   const response = await fetch(`/api/expense/${encodeURIComponent(id)}`, {
     method: "PUT",
-    headers: {
-      ...withBearer(token),
-      "Content-Type": "application/json",
-    },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   });
   return readEnvelope<boolean>(response);
 }
 
-export async function deleteExpense(token: string, id: string) {
+export async function deleteExpense(id: string) {
   const response = await fetch(`/api/expense/${encodeURIComponent(id)}`, {
     method: "DELETE",
-    headers: withBearer(token),
   });
   return readEnvelope<boolean>(response);
 }
 
-export async function getCalculateSettlements(token: string, travelId: string) {
+export async function getCalculateSettlements(travelId: string) {
   const qs = new URLSearchParams({ travelId });
   const response = await fetch(`/api/expense/calculate-settlements?${qs.toString()}`, {
     method: "GET",
-    headers: withBearer(token),
   });
   return readEnvelope<SettlementTransaction[]>(response);
 }
 
-export async function getMemberExpense(token: string, travelId: string) {
+export async function getMemberExpense(travelId: string) {
   const qs = new URLSearchParams({ travelId });
   const response = await fetch(`/api/expense/member-expense?${qs.toString()}`, {
     method: "GET",
-    headers: withBearer(token),
   });
   return readEnvelope<MemberExpenseRecord[]>(response);
 }
 
-export async function exportMemberExpense(token: string, memberId: string) {
+export async function exportMemberExpense(memberId: string) {
   const qs = new URLSearchParams({ memberId });
   return fetchFileBlob(
     `/api/expense/export?${qs.toString()}`,
-    token,
     `expense-export-${memberId}.xlsx`,
   );
 }

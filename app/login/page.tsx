@@ -28,8 +28,6 @@ export default function LoginPage() {
     try {
       const result = await loginWithEmail({ email, password });
       setSession({
-        accessToken: result.data.accessToken,
-        refreshToken: result.data.refreshToken,
         expiresAtUtc: result.data.expiresAtUtc,
         traveller: {
           id: result.data.travellerId,

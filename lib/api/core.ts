@@ -8,10 +8,6 @@ export async function readEnvelope<T>(response: Response): Promise<ApiEnvelope<T
   return body;
 }
 
-export function withBearer(token: string) {
-  return { Authorization: `Bearer ${token}` };
-}
-
 export function parseFilenameFromDisposition(disposition: string | null): string | null {
   if (!disposition) return null;
 
@@ -32,12 +28,10 @@ export function parseFilenameFromDisposition(disposition: string | null): string
 
 export async function fetchFileBlob(
   url: string,
-  token: string,
   fallbackFilename: string,
 ): Promise<{ blob: Blob; filename: string }> {
   const response = await fetch(url, {
     method: "GET",
-    headers: withBearer(token),
   });
 
   if (!response.ok) {

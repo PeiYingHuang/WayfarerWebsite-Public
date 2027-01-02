@@ -26,17 +26,62 @@ function safeWrite<T>(key: string, value: T) {
   if (typeof window === "undefined") {
     return;
   }
-  window.localStorage.setItem(key, JSON.stringify(value));
+  try {
+    window.localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Storage may be unavailable or exceed quota; keep in-memory state usable.
+  }
+}
+
+function safeRemove(key: string) {
+  if (typeof window === "undefined") {
+    return;
+  }
+  try {
+    window.localStorage.removeItem(key);
+  } catch {
+    // Storage may be unavailable; ignore removal failures.
+  }
 }
 
 export const storage = {
-  getSession: () => safeRead<SessionState | null>(SESSION_KEY, null),
+  getSession: () => {
+    const stored = safeRead<unknown>(SESSION_KEY, null);
+    if (
+      !stored ||
+      typeof stored !== "object" ||
+      "accessToken" in stored ||
+      "refreshToken" in stored ||
+      !("expiresAtUtc" in stored) ||
+      typeof stored.expiresAtUtc !== "string" ||
+      !("traveller" in stored) ||
+      !stored.traveller ||
+      typeof stored.traveller !== "object" ||
+      !("id" in stored.traveller) ||
+      typeof stored.traveller.id !== "string" ||
+      !("name" in stored.traveller) ||
+      typeof stored.traveller.name !== "string"
+    ) {
+      safeRemove(SESSION_KEY);
+      return null;
+    }
+
+    const session: SessionState = {
+      expiresAtUtc: stored.expiresAtUtc,
+      traveller: {
+        id: stored.traveller.id,
+        name: stored.traveller.name,
+      },
+    };
+    safeWrite(SESSION_KEY, session);
+    return session;
+  },
   setSession: (session: SessionState | null) => {
     if (typeof window === "undefined") {
       return;
     }
     if (!session) {
-      window.localStorage.removeItem(SESSION_KEY);
+      safeRemove(SESSION_KEY);
       return;
     }
     safeWrite(SESSION_KEY, session);

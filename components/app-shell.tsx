@@ -12,6 +12,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [mobileUserMenuOpen, setMobileUserMenuOpen] = useState(false);
+  const [logoutError, setLogoutError] = useState("");
 
   const isHome = pathname === "/";
   const isAuthPage = pathname.startsWith("/login") || pathname.startsWith("/register");
@@ -24,13 +25,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return <>{children}</>;
   }
 
-  const handleLogout = () => {
-    logout();
-    router.push("/login");
+  const handleLogout = async () => {
+    setLogoutError("");
+    try {
+      await logout();
+      router.push("/login");
+    } catch (error) {
+      setLogoutError(error instanceof Error ? error.message : "登出失敗");
+    }
   };
 
   return (
     <div className="page-wrap">
+      {logoutError ? <p className="warn" role="alert">{logoutError}</p> : null}
       <header className="topbar">
         <div>
           <p className="brand">Wayfarer</p>
